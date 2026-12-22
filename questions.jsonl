@@ -1,0 +1,5 @@
+{"id": "demo-sc-001", "type": "single_choice", "stem": "【示例题】某 FCC 金属单晶沿某方向拉伸，最先开动滑移系数目取决于（ ）。", "options": [{"key": "A", "content": "外力大小"}, {"key": "B", "content": "滑移系取向因子"}, {"key": "C", "content": "晶粒尺寸"}, {"key": "D", "content": "温度"}], "reference_answer": "B"}
+{"id": "demo-mc-001", "type": "multiple_choice", "stem": "【示例题】下列属于点缺陷的是（ ）。", "options": [{"key": "A", "content": "空位"}, {"key": "B", "content": "位错"}, {"key": "C", "content": "间隙原子"}, {"key": "D", "content": "晶界"}], "reference_answer": "A,C"}
+{"id": "demo-tf-001", "type": "true_false", "stem": "【示例题】体心立方金属的滑移系数目一定多于面心立方金属。", "options": null, "reference_answer": "错误"}
+{"id": "demo-fib-001", "type": "fill_in_blank", "stem": "【示例题】理想密排六方结构的配位数为____，堆垛序列为____。", "options": null, "reference_answer": "12;ABAB"}
+{"id": "demo-sa-001", "type": "short_answer", "stem": "【示例题】简述刃型位错与螺型位错在柏氏矢量与位错线几何关系上的区别。", "options": null, "reference_answer": "刃型：柏氏矢量垂直位错线；螺型：柏氏矢量平行位错线。"}
