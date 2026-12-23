@@ -180,6 +180,38 @@ def score_fill_in_blank(
     }
 
 
+def numbers_equivalent(reference: str, actual: str, *, rel_tol: float = 0.02, abs_tol: float = 0.05) -> bool:
+    import math
+
+    def _num(text: str) -> float | None:
+        m = _NUMBER_RE.search((text or "").replace(",", ""))
+        if not m:
+            return None
+        try:
+            return float(m.group(0))
+        except ValueError:
+            return None
+
+    a, b = _num(reference), _num(actual)
+    if a is None or b is None:
+        return False
+    return math.isclose(a, b, rel_tol=rel_tol, abs_tol=abs_tol)
+
+
+def blank_answers_equivalent(reference: str, actual: str) -> tuple[bool, str]:
+    ref = (reference or "").strip()
+    act = (actual or "").strip()
+    if not act:
+        return False, ""
+    if _normalize_punctuation(ref) == _normalize_punctuation(act):
+        return True, "与标准一致"
+    if terms_equivalent(ref, act):
+        return True, "术语简写/全称等价"
+    if numbers_equivalent(ref, act):
+        return True, "数值在舍入容差内"
+    return False, ""
+
+
 def fill_in_is_correct(score: float | None) -> bool | None:
     if score is None:
         return None

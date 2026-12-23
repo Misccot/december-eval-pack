@@ -7,7 +7,7 @@ from typing import Any
 
 from fill_in_blank_score import fill_in_is_correct, score_fill_in_blank
 
-MAX_TOKENS_DEFAULT = 16348
+MAX_TOKENS_DEFAULT = 16384
 
 _BASE = (
     "你是材料领域专家。独立解答用户给出的题目，用中文作答。"

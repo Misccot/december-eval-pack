@@ -5,6 +5,7 @@ import re
 from typing import Any, Callable
 
 from model_call import chat_completions
+from question_build import build_user_message
 
 AGENT1 = """# Role：题目质量分析专家
 任务：在评分细则生成之前，对题目本身进行宏观质量审核。
@@ -179,7 +180,11 @@ def weighted_total(points: list[dict[str, Any]], results: list[dict[str, Any]]) 
     weight = {p["point_id"]: float(p["score"]) for p in points}
     total = 0.0
     for row in results:
-        if row.get("ai_score"):
+        try:
+            got = int(row.get("ai_score") if row.get("ai_score") is not None else row.get("score") or 0)
+        except (TypeError, ValueError):
+            got = 0
+        if got >= 1:
             total += weight.get(row["point_id"], 0.0)
     return round(total, 2), round(sum(weight.values()), 2)
 
@@ -195,15 +200,18 @@ async def json_agent_call(
     temperature: float,
     max_tokens: int,
     parse: Callable[[dict[str, Any]], dict[str, Any]],
+    image_urls: list[str] | None = None,
 ) -> dict[str, Any]:
     user = json.dumps(payload, ensure_ascii=False)
     last_err = "不是合法 JSON"
     for attempt in range(2):
+        user_text = user if attempt == 0 else user + f"\n上次失败：{last_err}。只重发 JSON。"
+        user_content = build_user_message(user_text, list(image_urls or []))
         body = {
             "model": judge_model,
             "messages": [
                 {"role": "system", "content": system},
-                {"role": "user", "content": user if attempt == 0 else user + f"\n上次失败：{last_err}。只重发 JSON。"},
+                {"role": "user", "content": user_content},
             ],
             "stream": False,
             "temperature": temperature,
@@ -262,8 +270,10 @@ def validate_judge(raw: dict[str, Any], point_ids: list[str]) -> dict[str, Any]:
     ordered = []
     for pid in point_ids:
         row = rows[pid]
-        if int(row.get("score") or 0) not in (0, 1):
+        score_i = int(row.get("score") or 0)
+        if score_i not in (0, 1):
             raise ValueError("分数只能是 0 或 1")
+        row["score"] = score_i
         row["status"] = "judged"
         row["evidence"] = ""
         ordered.append(row)

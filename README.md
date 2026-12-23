@@ -1,45 +1,33 @@
-# 12 月评测开源流程包
+# december-eval-pack（对齐 12 月评测发布 · 开源复现）
 
-不含真实 400 题；`demo_questions.jsonl` 仅为格式示例。与平台 `12月评测发布` 对齐：同款 system、客观题判分、简答题 Agent1→细则→（人工或默认通过）→Agent3 给分。
+在**自备验证集 JSONL** 上复现：答题 prompt、客观题判分、**多模态附图**、简答 Agent1→细则→人工/默认通过→Agent3、**填空 DeepSeek V4.1 Flash LLM 裁决**（与平台 `rubric_score` 填空口径一致）。**本平台 Web 暂不启用填空 LLM 裁决，仅本仓库启用。**
 
-## 待测模型可调参数
+## 参数
 
-仅配置 **`max_tokens`（默认 16348）**、**`reasoning_effort`（默认 medium）**；由 `model_call.py` 按网关翻译成真实字段（**能走思考的 OpenAI 兼容网关**）：
+| 项 | 默认 |
+|----|------|
+| `max_tokens` | **16384** |
+| `finish_reason=length` | 同题 **×2** 重跑 |
+| `reasoning_effort` | **medium**；`glm-5.3` / `glm-5.4` / Flash → **low** |
+| 豆包 | `medium` 映射 `thinking.type: enabled` |
+| 并发 | **24**，**按题轮番**（一题上跑完所有待测模型，再下一题） |
+| 裁判 | `judge.model`（如 `deepseek-v4.1-flash`），简答三 Agent + 填空裁决 |
 
-| 模型族 | 你配的 `reasoning_effort` | 实际请求 |
-|--------|---------------------------|----------|
-| 多数（GPT/Qwen/DeepSeek/Kimi…） | `medium` | `reasoning_effort: medium` |
-| GLM-5.3-Flash | `medium` → 自动 **low** | `reasoning_effort: low`（API 无 medium） |
-| 豆包 Seed 2.1 Pro | `medium` / `low` / `high` | **`thinking.type: enabled`**（豆包不认 reasoning_effort，只认 thinking 开关） |
-| 豆包 | `none` | `thinking.type: disabled` |
+## 题库 JSONL
 
-Claude 5.5 需 Anthropic `/messages`（`output_config.effort`），本包默认只实现 `/chat/completions`。
-
-## 调度
-
-- `models.example.yaml` 中 **`answer_models` 按顺序串行**：单模型答完并评完简答，再下一个。
-- 单模型内 **`concurrency: 24`** 并发答题。
-- 简答细则按题缓存到 `out/rubrics/<question_id>.json`；无专家时默认 `--auto-approve-rubric`（可用 `--no-auto-approve-rubric` 阻断）。
+- 纯文本：`stem`、`options`、`reference_answer`、`type`
+- 多模态：题干/选项内 `![](url)`，或 `image_files: ["images/..."]`（相对 `--pack-root`）
 
 ## 运行
 
 ```bash
-cd training-eval-pack
-python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 export JUDGE_API_KEY=... ANSWER_API_KEY=...
-python run_december_eval.py --config models.example.yaml --input demo_questions.jsonl
+python run_december_eval.py --config models.example.yaml --input your.jsonl --pack-root .
 ```
 
-单模型简易答题（不含简答评卷）：`python run_eval.py --base-url ... --model ... --reasoning-effort medium --max-tokens 16348`
+Agent1 未 PASS 题导出给专家：`python export_agent1_for_expert.py --rubrics-dir out/rubrics`
 
-## 推送到 GitHub
+## 与 MatBD 587 报告
 
-本目录可单独建仓：
-
-```bash
-cd training-eval-pack
-git init -b main && git add -A && git commit -m "December eval open protocol"
-git remote add origin git@github.com:<org>/december-eval-pack.git
-git push -u origin main
-```
+见仓库根 `december_eval_587_full_report.md` 文首「我方现行口径」。

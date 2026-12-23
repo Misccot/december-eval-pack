@@ -8,8 +8,13 @@ from december_protocol import MAX_TOKENS_DEFAULT
 
 REASONING_EFFORT_LOW_MODELS = frozenset({
     "zai-org/GLM-5.3-Flash",
+    "zai-org/GLM-5.3",
     "glm-5.3-flash",
+    "glm-5.3",
+    "glm-5.4",
     "GLM-5.3-Flash",
+    "GLM-5.3",
+    "GLM-5.4",
 })
 
 DOUBAO_MODELS = frozenset({"doubao-seed-2-1-pro-260915", "doubao-seed-2-1-pro"})
@@ -67,10 +72,15 @@ async def chat_completions(
     )
     resp.raise_for_status()
     data = resp.json()
-    content = (
-        ((((data.get("choices") or [{}])[0]).get("message") or {}).get("content")) or ""
-    ).strip()
-    return content, {"usage": data.get("usage"), "raw": data}
+    choice = (data.get("choices") or [{}])[0]
+    msg = choice.get("message") or {}
+    content = (msg.get("content") or "").strip()
+    finish = choice.get("finish_reason")
+    return content, {
+        "usage": data.get("usage"),
+        "raw": data,
+        "finish_reason": finish if isinstance(finish, str) else None,
+    }
 
 
 async def answer_question(
@@ -91,4 +101,17 @@ async def answer_question(
         max_tokens=max_tokens,
         reasoning_effort=reasoning_effort,
     )
-    return await chat_completions(client, base_url=base_url, api_key=api_key, payload=payload)
+    content, meta = await chat_completions(client, base_url=base_url, api_key=api_key, payload=payload)
+    if meta.get("finish_reason") == "length" and max_tokens > 0:
+        payload["max_tokens"] = int(max_tokens) * 2
+        content2, meta2 = await chat_completions(
+            client, base_url=base_url, api_key=api_key, payload=payload
+        )
+        meta2["retried_max_tokens"] = payload["max_tokens"]
+        meta2["first_finish_reason"] = "length"
+        return content2, meta2
+    return content, meta
+
+
+def safe_result_basename(model_id: str) -> str:
+    return model_id.replace("/", "__").replace("\\", "__")

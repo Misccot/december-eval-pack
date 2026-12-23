@@ -1,15 +1,15 @@
 concurrency: 24
-max_tokens: 16348
+max_tokens: 16384
 reasoning_effort: medium
-judge_max_tokens: 16348
+judge_max_tokens: 16384
 
 judge:
-  base_url: http://127.0.0.1:8000/v1
+  base_url: https://new-api.lingowhale.com/v1
   api_key: ${JUDGE_API_KEY}
   model: deepseek-v4.1-flash
 
 answer_models:
-  - id: qwen3.8-max
-    upstream: qwen3.8-max
-    base_url: http://127.0.0.1:8000/v1
+  - id: qwen4-max
+    upstream: qwen4-max
+    base_url: https://new-api.lingowhale.com/v1
     api_key: ${ANSWER_API_KEY}
