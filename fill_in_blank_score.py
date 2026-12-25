@@ -215,8 +215,4 @@ def blank_answers_equivalent(reference: str, actual: str) -> tuple[bool, str]:
 def fill_in_is_correct(score: float | None) -> bool | None:
     if score is None:
         return None
-    if score >= 1.0:
-        return True
-    if score <= 0.0:
-        return False
-    return None
+    return score >= 1.0

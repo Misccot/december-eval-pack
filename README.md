@@ -12,6 +12,7 @@
 | 豆包 | `medium` 映射 `thinking.type: enabled` |
 | 并发 | **24**，**按题轮番**（一题上跑完所有待测模型，再下一题） |
 | 裁判 | `judge.model`（如 `deepseek-v4.1-flash`），简答三 Agent + 填空裁决 |
+| 模型级覆盖 | `answer_models` 每项可按需覆盖 `temperature`、`top_p`、`max_tokens`、`reasoning_effort`、`supports_images`（默认 `true`，纯文本模型可设 `false`） |
 
 ## 题库 JSONL
 
@@ -27,6 +28,8 @@ python run_december_eval.py --config models.example.yaml --input your.jsonl --pa
 ```
 
 Agent1 未 PASS 题导出给专家：`python export_agent1_for_expert.py --rubrics-dir out/rubrics`
+
+结果汇总（同时输出**严格全对率**与**按点部分分**，`run_december_eval.py` 结束时也会自动生成 `summary_<ts>.md/json`）：`python summarize_results.py --results-dir out --input your.jsonl`
 
 ## 与 MatBD 587 报告
 
