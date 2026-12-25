@@ -89,9 +89,9 @@ def extract_december_answer(content: str) -> tuple[str | None, str | None]:
     raw = (content or "").strip()
     if not raw:
         return None, None
-    m = _FINAL_ANSWER_LINE_RE.search(raw)
-    if m and m.group(1).strip():
-        return m.group(1).strip()[:2000], None
+    matches = [m.group(1).strip() for m in _FINAL_ANSWER_LINE_RE.finditer(raw) if m.group(1).strip()]
+    if matches:
+        return matches[-1][:2000], None
     parsed = extract_answer_fields(raw)
     if parsed[0] is not None:
         return parsed

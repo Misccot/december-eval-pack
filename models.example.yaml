@@ -13,3 +13,9 @@ answer_models:
     upstream: qwen4-max
     base_url: https://new-api.lingowhale.com/v1
     api_key: ${ANSWER_API_KEY}
+    # Optional per-model overrides:
+    # temperature: 1.0
+    # top_p: 0.95
+    # max_tokens: 65536
+    # reasoning_effort: medium
+    # supports_images: false  # set false for text-only models (e.g. glm-5.3)

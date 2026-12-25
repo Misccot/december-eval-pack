@@ -12,6 +12,7 @@
 | 豆包 | `medium` 映射 `thinking.type: enabled` |
 | 并发 | **24**，**按题轮番**（一题上跑完所有待测模型，再下一题） |
 | 裁判 | `judge.model`（如 `deepseek-v4.1-flash`），简答三 Agent + 填空裁决 |
+| 模型级覆盖 | `answer_models` 每项可按需覆盖 `temperature`、`top_p`、`max_tokens`、`reasoning_effort`、`supports_images`（默认 `true`，纯文本模型可设 `false`） |
 
 ## 题库 JSONL
 

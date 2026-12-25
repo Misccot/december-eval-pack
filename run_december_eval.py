@@ -221,7 +221,22 @@ async def main() -> None:
                 upstream = str(model_cfg.get("upstream") or platform_id)
                 base_url = model_cfg["base_url"]
                 api_key = resolve_secret(str(model_cfg.get("api_key") or "EMPTY"))
-                user_text, image_urls, _ = build_december_user(rec, pack_root=pack_root)
+                supports_images = bool(model_cfg.get("supports_images", True))
+                model_max_tokens = (
+                    int(model_cfg["max_tokens"]) if model_cfg.get("max_tokens") is not None else max_tokens
+                )
+                model_effort = (
+                    str(model_cfg["reasoning_effort"])
+                    if model_cfg.get("reasoning_effort") is not None
+                    else reasoning_effort
+                )
+                model_temperature = (
+                    float(model_cfg["temperature"]) if model_cfg.get("temperature") is not None else None
+                )
+                model_top_p = float(model_cfg["top_p"]) if model_cfg.get("top_p") is not None else None
+                user_text, image_urls, _ = build_december_user(
+                    rec, pack_root=pack_root, include_images=supports_images
+                )
                 messages = [
                     {"role": "system", "content": system_prompt(rec["type"])},
                     {"role": "user", "content": build_user_message(user_text, image_urls)},
@@ -235,8 +250,10 @@ async def main() -> None:
                         platform_model_id=platform_id,
                         upstream_model=upstream,
                         messages=messages,
-                        max_tokens=max_tokens,
-                        reasoning_effort=reasoning_effort,
+                        max_tokens=model_max_tokens,
+                        reasoning_effort=model_effort,
+                        temperature=model_temperature,
+                        top_p=model_top_p,
                     )
                     row["raw_content"] = content
                     row["meta"] = meta
