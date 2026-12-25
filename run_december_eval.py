@@ -29,6 +29,7 @@ from short_answer_pipeline import (
     validate_rubric,
     weighted_total,
 )
+from summarize_results import summarize_files
 
 _ROOT = Path(__file__).resolve().parent
 _OBJECTIVE_RULE = frozenset({"single_choice", "multiple_choice", "true_false"})
@@ -309,6 +310,7 @@ async def main() -> None:
             print(f"[题 {index}/{len(questions)}] {rec['id']} {rec['type']}")
             await asyncio.gather(*(answer_model_on_question(rec, m) for m in models))
 
+    written_files: list[Path] = []
     for model_cfg in models:
         mid = str(model_cfg["id"])
         rows = sorted(by_model[mid], key=lambda r: r["id"])
@@ -316,7 +318,17 @@ async def main() -> None:
         with detail.open("w", encoding="utf-8") as f:
             for row in rows:
                 f.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+        written_files.append(detail)
         print(f"wrote {detail}")
+
+    if written_files:
+        _, md = summarize_files(
+            written_files,
+            questions_path=Path(args.input),
+            output_md=out_dir / f"summary_{ts}.md",
+            output_json=out_dir / f"summary_{ts}.json",
+        )
+        print(md)
 
 
 if __name__ == "__main__":

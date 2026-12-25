@@ -29,6 +29,8 @@ python run_december_eval.py --config models.example.yaml --input your.jsonl --pa
 
 Agent1 未 PASS 题导出给专家：`python export_agent1_for_expert.py --rubrics-dir out/rubrics`
 
+结果汇总（同时输出**严格全对率**与**按点部分分**，`run_december_eval.py` 结束时也会自动生成 `summary_<ts>.md/json`）：`python summarize_results.py --results-dir out --input your.jsonl`
+
 ## 与 MatBD 587 报告
 
 见仓库根 `december_eval_587_full_report.md` 文首「我方现行口径」。
