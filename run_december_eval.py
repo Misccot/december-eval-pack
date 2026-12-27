@@ -29,6 +29,7 @@ from short_answer_pipeline import (
     validate_rubric,
     weighted_total,
 )
+from summarize_results import summarize_files
 
 _ROOT = Path(__file__).resolve().parent
 _OBJECTIVE_RULE = frozenset({"single_choice", "multiple_choice", "true_false"})
@@ -221,7 +222,22 @@ async def main() -> None:
                 upstream = str(model_cfg.get("upstream") or platform_id)
                 base_url = model_cfg["base_url"]
                 api_key = resolve_secret(str(model_cfg.get("api_key") or "EMPTY"))
-                user_text, image_urls, _ = build_december_user(rec, pack_root=pack_root)
+                supports_images = bool(model_cfg.get("supports_images", True))
+                model_max_tokens = (
+                    int(model_cfg["max_tokens"]) if model_cfg.get("max_tokens") is not None else max_tokens
+                )
+                model_effort = (
+                    str(model_cfg["reasoning_effort"])
+                    if model_cfg.get("reasoning_effort") is not None
+                    else reasoning_effort
+                )
+                model_temperature = (
+                    float(model_cfg["temperature"]) if model_cfg.get("temperature") is not None else None
+                )
+                model_top_p = float(model_cfg["top_p"]) if model_cfg.get("top_p") is not None else None
+                user_text, image_urls, _ = build_december_user(
+                    rec, pack_root=pack_root, include_images=supports_images
+                )
                 messages = [
                     {"role": "system", "content": system_prompt(rec["type"])},
                     {"role": "user", "content": build_user_message(user_text, image_urls)},
@@ -235,8 +251,10 @@ async def main() -> None:
                         platform_model_id=platform_id,
                         upstream_model=upstream,
                         messages=messages,
-                        max_tokens=max_tokens,
-                        reasoning_effort=reasoning_effort,
+                        max_tokens=model_max_tokens,
+                        reasoning_effort=model_effort,
+                        temperature=model_temperature,
+                        top_p=model_top_p,
                     )
                     row["raw_content"] = content
                     row["meta"] = meta
@@ -292,6 +310,7 @@ async def main() -> None:
             print(f"[题 {index}/{len(questions)}] {rec['id']} {rec['type']}")
             await asyncio.gather(*(answer_model_on_question(rec, m) for m in models))
 
+    written_files: list[Path] = []
     for model_cfg in models:
         mid = str(model_cfg["id"])
         rows = sorted(by_model[mid], key=lambda r: r["id"])
@@ -299,7 +318,17 @@ async def main() -> None:
         with detail.open("w", encoding="utf-8") as f:
             for row in rows:
                 f.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+        written_files.append(detail)
         print(f"wrote {detail}")
+
+    if written_files:
+        _, md = summarize_files(
+            written_files,
+            questions_path=Path(args.input),
+            output_md=out_dir / f"summary_{ts}.md",
+            output_json=out_dir / f"summary_{ts}.json",
+        )
+        print(md)
 
 
 if __name__ == "__main__":

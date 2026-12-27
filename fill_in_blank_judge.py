@@ -149,10 +149,5 @@ async def score_fill_in_blank_llm(
         "subs": out_subs,
         "judge_model": judge_model,
     }
-    is_correct = None if score is None else (score >= 1.0 if score in (0.0, 1.0) else None)
-    if score is not None:
-        if score >= 1.0:
-            is_correct = True
-        elif score <= 0.0:
-            is_correct = False
+    is_correct = None if score is None else (score >= 1.0)
     return is_correct, detail

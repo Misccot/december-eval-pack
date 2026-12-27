@@ -39,15 +39,19 @@ def build_answer_payload(
     messages: list[dict[str, Any]],
     max_tokens: int,
     reasoning_effort: str,
+    temperature: float | None = None,
+    top_p: float | None = None,
 ) -> dict[str, Any]:
     effort = resolve_reasoning_effort(platform_model_id, reasoning_effort)
     payload: dict[str, Any] = {
         "model": upstream_model,
         "messages": messages,
         "stream": False,
-        "temperature": answer_temperature(platform_model_id),
+        "temperature": float(temperature) if temperature is not None else answer_temperature(platform_model_id),
         "max_tokens": int(max_tokens),
     }
+    if top_p is not None:
+        payload["top_p"] = float(top_p)
     if platform_model_id in DOUBAO_MODELS:
         payload["thinking"] = {
             "type": "disabled" if effort in _NO_THINK_EFFORT else "enabled",
@@ -93,6 +97,8 @@ async def answer_question(
     messages: list[dict[str, Any]],
     max_tokens: int = MAX_TOKENS_DEFAULT,
     reasoning_effort: str = "medium",
+    temperature: float | None = None,
+    top_p: float | None = None,
 ) -> tuple[str, dict[str, Any]]:
     payload = build_answer_payload(
         upstream_model=upstream_model,
@@ -100,6 +106,8 @@ async def answer_question(
         messages=messages,
         max_tokens=max_tokens,
         reasoning_effort=reasoning_effort,
+        temperature=temperature,
+        top_p=top_p,
     )
     content, meta = await chat_completions(client, base_url=base_url, api_key=api_key, payload=payload)
     if meta.get("finish_reason") == "length" and max_tokens > 0:
